@@ -1,0 +1,11 @@
+{
+  "name": "timeless-methodology",
+  "displayName": "Timeless Methodology",
+  "version": "1.0.0",
+  "description": "Design software from the business up: use cases, Gherkin, strategic DDD, Event Storming, tactical DDD, C4, ADRs and acceptance tests. Works with any language or platform.",
+  "author": { "name": "Irwansyah" },
+  "homepage": "https://leanpub.com/timelesssoftwaredevelopmentmethodology",
+  "repository": "https://github.com/Taro-Teknologi-Indonesia/timeless-methodology-skill",
+  "license": "MIT",
+  "keywords": ["ddd", "event-storming", "gherkin", "bdd", "use-cases", "c4", "adr", "architecture"]
+}

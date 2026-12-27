@@ -1,0 +1,12 @@
+{
+  "name": "taro-teknologi",
+  "owner": { "name": "Taro Teknologi Indonesia" },
+  "description": "Software design plugins from Taro Teknologi Indonesia",
+  "plugins": [
+    {
+      "name": "timeless-methodology",
+      "source": "./",
+      "description": "The Timeless Software Development Methodology: a DDD pipeline from use cases to acceptance tests."
+    }
+  ]
+}

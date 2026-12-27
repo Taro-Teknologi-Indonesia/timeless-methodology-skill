@@ -30,10 +30,11 @@ claude plugin install timeless-methodology@taro-teknologi
 
 **Claude on the web or desktop**
 
-1. Download `timeless-methodology.zip` from this repository's Releases page.
-2. Open **Plugins** in the sidebar, choose **Add**, then **Upload plugin**, and select the ZIP.
+1. Open **Plugins** in the sidebar and choose **Add**, then **Add marketplace**.
+2. Enter `https://github.com/Taro-Teknologi-Indonesia/timeless-methodology-skill`.
+3. Add **Timeless Methodology** from the list.
 
-Code execution must be turned on for skills to work.
+On Team and Enterprise plans, an owner may need to do this. Code execution must be turned on for skills to work.
 
 ## Try it
 

@@ -67,6 +67,15 @@ class PaymentDeclinedEvent extends OrderEvent {
   constructor(id: string, readonly reason: string) { super(id); }
 }
 
+interface OrderState {
+  id: string;
+  customerId: string;
+  total: Money;
+  status: OrderStatus;
+  authorizationCode?: string;
+  failedAttempts: string[];
+}
+
 class Order extends AggregateRoot {
   private _status = OrderStatus.AwaitingPayment;
   private _customerId!: string;
@@ -81,6 +90,32 @@ class Order extends AggregateRoot {
     const order = new Order(id);
     order.raiseEvent(new OrderPlacedEvent(id, customerId, total));
     return order;
+  }
+
+  // Event-sourced load: replay the stream; nothing is raised again.
+  static fromHistory(id: string, history: DomainEvent[]): Order {
+    if (history.length === 0) throw new Error('No events for this order.');
+    const order = new Order(id);
+    history.forEach((event) => order.apply(event));
+    return order;
+  }
+
+  // State-based load: restore the stored state; nothing is raised.
+  static rehydrate(s: OrderState): Order {
+    const order = new Order(s.id);
+    order._customerId = s.customerId;
+    order._total = s.total;
+    order._status = s.status;
+    order._authorizationCode = s.authorizationCode;
+    order._failedAttempts = [...s.failedAttempts];
+    return order;
+  }
+
+  toState(): OrderState {
+    return {
+      id: this.id, customerId: this._customerId, total: this._total, status: this._status,
+      authorizationCode: this._authorizationCode, failedAttempts: this.failedAttempts,
+    };
   }
 
   pay(authorizationCode: string): void {
@@ -117,6 +152,8 @@ class Order extends AggregateRoot {
   }
 }
 ```
+
+A project needs only the loader for the storage style it uses: `fromHistory` for event-sourced, `rehydrate` and `toState` for state-based. The command methods are the same for both.
 
 ## Command handler
 

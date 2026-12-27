@@ -40,7 +40,7 @@ The order is a loop, not a waterfall. Gherkin written at stage 2 is a first vers
 4. **Keep the domain pure.** No tables, ORM annotations, HTTP or vendor types in the model, class diagram or domain code. That is what makes it portable across languages and platforms.
 5. **Spend design effort by category.** Full tactical DDD for Core, simpler patterns for Supporting, buy Generic and wrap it. Full DDD everywhere is over-engineering.
 6. **Start as a Majestic Monolith.** One deployable, with a module per bounded context, talking only through integration events. Extract a service later when there is a concrete reason; domain code should not change when that happens.
-7. **Technology comes last, and the methodology favors no language or vendor.** Write code in the project's or user's language. Choose a platform at stage 7 by the roles the design needs, and record why in an ADR. TypeScript and Cloudflare are only the book's examples. If the user has already fixed the platform, treat it as a constraint there and keep it out of the earlier stages.
+7. **Technology comes last, and the methodology favors no language or vendor.** Write code in the project's or user's language. Choose a platform at stage 7 by the roles the design needs, and record why in an ADR. TypeScript and Cloudflare are only the book's examples. The same goes for storage: an aggregate can be state-based or event-sourced, chosen per context, without changing the model. If the user has already fixed the platform, treat it as a constraint there and keep it out of the earlier stages.
 
 ## Working with the user
 

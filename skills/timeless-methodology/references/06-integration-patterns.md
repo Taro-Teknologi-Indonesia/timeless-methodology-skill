@@ -1,6 +1,6 @@
 # Stage 6: Connecting bounded contexts
 
-Contents: bounded contexts, outbox, sagas and process managers, idempotency, CQRS, event sourcing.
+Contents: bounded contexts, outbox, sagas and process managers, idempotency, CQRS, persistence (state-based or event-sourced).
 
 ## Bounded contexts
 
@@ -60,10 +60,37 @@ Processing an event twice must equal processing it once. Record handled event ID
 
 Do not load aggregates to serve lists and dashboards. Build read models shaped for the screen or query; the green notes on the board tell you which. A projector consumes events and updates them. It must be idempotent and able to rebuild from scratch.
 
-CQRS doesn't require event sourcing. Reads lag writes slightly, so tell the user where that will be visible and how the UI deals with it.
+CQRS doesn't require event sourcing, but event sourcing does require read models. Reads lag writes slightly, so tell the user where that will be visible and how the UI deals with it.
 
-## Event sourcing: opt in deliberately
+## Persistence: state-based or event-sourced
 
-The event stream becomes the source of truth and state is rebuilt by replaying the `on` methods. The gains are a complete audit log, time travel, new projections from old data, and debugging by replay. The costs are eventual consistency, event versioning (upcasters), snapshots and projection rebuilds.
+Both implement the same domain model. The use cases, Gherkin, board, class diagram and aggregate methods do not change; only the repository and what surrounds it do. Follow the user's choice if they have made one.
 
-Default to state plus outbox. Consider event sourcing for a Core Domain where audit or history is itself valuable, and record it in an ADR. Avoid it in Generic and simple Supporting domains. Events that hold personal data need a deletion plan, since the log is immutable.
+| | State-based | Event-sourced |
+|---|---|---|
+| Source of truth | Current state, in rows or a document | The aggregate's stream of events |
+| Save | Upsert the state and insert the events into the outbox, in one transaction | Append the new events to the stream |
+| Load | Map the stored state to the aggregate, raising no events | Replay the stream through the `on` methods |
+| Concurrent saves | Version column | Expected stream version on append |
+| Publishing | Outbox worker | Subscription that reads the store from a saved position; no separate outbox if the store supports this |
+| Queries | Same tables, or read models | Read models, always |
+| History | Only what was explicitly kept | Complete |
+| Changing the model | Data migration | Event versions and upcasters; stored events are never edited |
+
+**Choosing.** Decide per bounded context, or even per aggregate, not once for the whole system. A state-based Ordering and an event-sourced Bundle Pricing work together, because contexts only exchange integration events.
+
+- Suggest state-based by default. It is simpler to build, query and operate, and fits Supporting domains.
+- Suggest event sourcing when history itself has business value: audit, "what did we know on that date", disputes, or new analyses over old data. That is most often a Core Domain.
+- Avoid it in Generic and simple Supporting domains.
+- Record the choice and its costs in an ADR.
+
+**Rules for event-sourced aggregates**
+- State changes only in `on` methods, and events carry everything those methods need. Anything not in an event is lost on reload.
+- `on` methods are deterministic: no clock, random values, or external calls. Such values are decided in the command and stored in the event.
+- Append with the expected version. On conflict, reload and decide again.
+- Stored events are a permanent contract. Keep them separate from integration events, so other contexts don't depend on them.
+- Add snapshots only when replay is measurably slow. They are a cache, never the source of truth.
+- Plan how to delete personal data before storing any, since the stream is immutable.
+- Replaying or rebuilding a projection must not repeat side effects such as emails or payments.
+
+**Switching later.** Because state changes go through events in both styles, the domain code can stay mostly as it is. History from before the switch cannot be recovered, though: each existing aggregate starts its stream with an opening event such as `OrderImported` that carries its current state. If history will matter one day, keep the published events from the start.

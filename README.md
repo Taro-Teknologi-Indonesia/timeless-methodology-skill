@@ -2,7 +2,7 @@
 
 A Claude skill that designs software from the business up. It follows the Timeless Software Development Methodology by Irwansyah: understand the domain first, then let that model drive the code, the architecture and the tests.
 
-It favors no programming language and no cloud vendor. Gherkin can be written in the language your domain experts speak, with a ready template for Indonesian.
+It favors no programming language, no cloud vendor and no storage style: aggregates can be state-based or event-sourced. Gherkin can be written in the language your domain experts speak, with a ready template for Indonesian.
 
 ## What it does
 

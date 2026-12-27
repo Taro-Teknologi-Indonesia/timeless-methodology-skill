@@ -41,7 +41,7 @@ Prefer value objects to primitives for anything with rules. Represent money in m
 
 A public method checks the invariant and raises an event. The base class records the event and immediately calls the matching `on<Event>` method, which alone changes state. Collect events on the aggregate; do not use a static `DomainEvents` class.
 
-Follow this for every transition, including creation. It gives the outbox something to publish and lets the same `on` methods rebuild state if event sourcing is adopted later. Two consequences:
+Follow this for every transition, including creation. It gives the outbox something to publish and lets the same `on` methods rebuild state if the aggregate is event-sourced, now or later. Two consequences:
 
 - An `on` method never validates or raises. It applies a fact.
 - The event must carry everything the `on` method needs. If Gherkin says the authorization code is recorded on the order, the code belongs in `OrderPaidEvent`.
@@ -112,6 +112,13 @@ Points to carry over to other designs:
 
 ## Repositories
 
-The interface lives in the domain; the implementation lives in infrastructure and maps to a separate persistence model, so the domain never sees rows. Saving writes the aggregate's state and its events in one transaction (outbox, stage 6). Clear events only after the commit succeeds. Rebuild a loaded aggregate through a `rehydrate` factory that raises no events, and use a version column to catch concurrent saves.
+The interface (`find`, `save`) lives in the domain; the implementation lives in infrastructure, so the domain never knows how it is stored. Use a separate persistence model, guard against concurrent saves with a version, and clear events only after the commit succeeds.
+
+An aggregate can be stored in either of two ways, and the interface is the same for both:
+
+- **State-based**: save current state and new events in one transaction (outbox). Reload through a `rehydrate` factory that raises no events.
+- **Event-sourced**: append new events to the aggregate's stream. Reload by replaying them through the `on` methods.
+
+How to choose, and the rules for each: `references/06-integration-patterns.md`, section "Persistence".
 
 Supporting domains can use something simpler. Generic domains get only an adapter.

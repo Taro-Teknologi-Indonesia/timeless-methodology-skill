@@ -19,6 +19,8 @@ It favors no programming language, no cloud vendor and no storage style: aggrega
 
 You can run the whole pipeline or ask for a single stage.
 
+**Optional: clickable prototypes.** Turn your use cases into a single HTML file that anyone can open and click through, including what happens when things go wrong. The use case is shown beside the screens, with the current step marked.
+
 ## Install
 
 **Claude Code**
@@ -40,6 +42,7 @@ On Team and Enterprise plans, an owner may need to do this. Code execution must 
 
 - "Use the Timeless methodology to design a clinic appointment system."
 - "Write the use cases for returning a rented car, including what can go wrong."
+- "Make a clickable prototype from these use cases."
 - "Convert this use case to Gherkin in Indonesian."
 - "Review these aggregates. Are the boundaries right?"
 

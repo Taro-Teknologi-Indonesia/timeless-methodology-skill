@@ -49,12 +49,6 @@ Name each alternate and exception, and say where it branches in plain words: "At
 
 Besides the use cases, hand on: the actor list, candidate concepts, failure modes, integration points, and a glossary draft. Note any concept that follows different rules in different use cases. That is a likely seam between bounded contexts.
 
-## Optional: UI prototype, no code
+## Optional: prototype
 
-Offer this when a quick reaction from stakeholders would help. From one use case produce:
-
-1. ASCII wireframes, screen by screen, including failure screens
-2. A component inventory per screen
-3. A Mermaid screen flow
-
-No code yet: it commits the team to a framework before anyone has agreed on the screens. The use case is the contract and the UI only a projection of it, so remove any panel or field that isn't in the use case. If something is needed, add it to the use case first.
+When the product has a user interface, a prototype made from the use case shows people what will be built while changes are still cheap. Offer wireframes or a clickable prototype, and read `references/prototype.md` before making either.

@@ -1,7 +1,7 @@
 ---
 name: timeless-methodology
 license: MIT
-description: Irwansyah's Timeless Software Development Methodology, a DDD pipeline from use cases through Gherkin, strategic DDD, Event Storming, tactical DDD and C4/ADRs to acceptance tests. Use it whenever the user mentions Timeless or "my methodology", and for any software analysis or design work - turning an idea, brief or hackathon problem into a system design, writing or reviewing use cases, Gherkin or feature files, event storming boards, bounded contexts, context maps, aggregates, domain models, class diagrams, sagas, outbox, CQRS, event sourcing, C4 diagrams, ADRs or acceptance tests - even if DDD is not named. Also use it when starting to code a feature with real business rules, so the design comes first. Not for small bug fixes, styling, or throwaway scripts.
+description: Irwansyah's Timeless Software Development Methodology, a DDD pipeline from use cases through Gherkin, strategic DDD, Event Storming, tactical DDD and C4/ADRs to acceptance tests. Use it whenever the user mentions Timeless or "my methodology", and for any software analysis or design work - turning an idea, brief or hackathon problem into a system design, writing or reviewing use cases, Gherkin or feature files, event storming boards, bounded contexts, context maps, aggregates, domain models, class diagrams, sagas, outbox, CQRS, event sourcing, C4 diagrams, ADRs, acceptance tests, or wireframes and clickable prototypes from use cases - even if DDD is not named. Also use it when starting to code a feature with real business rules, so the design comes first. Not for small bug fixes, styling, or throwaway scripts.
 ---
 
 # Timeless Software Development Methodology
@@ -20,6 +20,8 @@ Model the business first, independently of technology, then let that model drive
 | 6 | Connect contexts | Policies that cross contexts | Integration events, outbox, sagas, read models | `references/06-integration-patterns.md` |
 | 7 | Architecture | Contexts, external systems | C4 context and container diagrams, ADRs | `references/07-architecture.md` |
 | 8 | Close the loop | Gherkin, code | Automated acceptance and domain tests | `references/08-acceptance-tests.md` |
+
+**Optional, after stage 1 or 2: prototype.** Turn use cases into wireframes or a clickable HTML prototype, so people can try the main, alternate and exception paths before anything is built. Offer it once when the product has a user interface; build it whenever the user asks. Read `references/prototype.md`.
 
 Read a stage's reference before working on that stage, and only that one. Templates to copy are in `assets/`. `references/bookloop-example.md` follows one feature through every stage; read it when unsure how much detail a stage needs or how two stages connect.
 
@@ -78,6 +80,7 @@ docs/
   use-cases/<verb-phrase>.md
   features/<verb-phrase>.feature
   strategy.md              sub-domains and context map
+  prototypes/<flow>.html   optional
   event-storming/<flow>.md
   domain-model/<context>.md
   architecture/c4.md

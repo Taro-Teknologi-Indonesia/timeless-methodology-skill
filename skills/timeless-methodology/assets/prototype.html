@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay for an Order prototype</title>
+<style>
+/* App look: change these variables to match a brand. The default is a plain wireframe on purpose. */
+:root{color-scheme:light dark;--accent:light-dark(#2b4a8b,#9db8f5);--on-accent:light-dark(#fff,#10182b);--page:light-dark(#e9ebee,#111315);--card:light-dark(#fff,#1d2023);--ink:light-dark(#1b1d20,#eceef0);--muted:light-dark(#5a6068,#a5acb4);--line:light-dark(#c9ced4,#3b4147);--mark:light-dark(#fff1c2,#4a3d10);--bad:light-dark(#a32020,#ff9d9d);--good:light-dark(#1d6b3a,#8fdca9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:20px}h2{font-size:22px;line-height:1.2}h3{font-size:16px;margin-top:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{margin:0;flex:1 1 220px}header select{min-height:44px;max-width:100%;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;max-width:1240px;margin:auto;padding:24px 20px}
+#device{margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;min-height:440px}
+#device.phone{max-width:390px;border-radius:28px;border-width:6px}
+#device h2:focus{outline:none}
+#device button{display:block;width:100%;margin-top:12px;text-align:start}
+#device button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);text-align:center;font-weight:600}
+#device label{display:block;margin-bottom:12px;color:var(--muted)}
+#device input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.ok{color:var(--good)}.error{color:var(--bad)}.muted{color:var(--muted)}
+#outside{max-width:560px;margin:16px auto 0;padding:16px;border:2px dashed var(--line);border-radius:12px}
+#outside div{display:flex;flex-wrap:wrap;gap:8px}
+aside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;align-self:start;overflow-wrap:anywhere}
+aside ol,aside ul{margin:0 0 12px;padding-inline-start:24px}aside li{padding:2px 6px;border-radius:4px}
+aside .now{background:var(--mark)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0}dt{color:var(--muted)}dd{margin:0}
+#paths li{list-style:none}#paths{padding:0}
+textarea{width:100%;min-height:72px;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent}
+#problems{padding:16px 20px;background:var(--card);border-bottom:3px solid var(--bad)}
+body.clean aside{display:none}body.clean main{grid-template-columns:minmax(0,1fr)}
+[hidden]{display:none!important}
+@media(min-width:901px){main>section{position:sticky;top:24px;align-self:start}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:16px 12px}#device{min-height:300px}}
+</style>
+</head>
+<body>
+
+<!-- SCREENS: one template per screen. data-do names an action listed under "on" in the matching node.
+     {{Name}} shows a value from the current state. Use sample data only. -->
+<template data-screen="choose">
+  <h2>How would you like to pay?</h2>
+  <p class="box">Order {{Order}}<br><strong>{{Total}}</strong></p>
+  <button data-do="card">Credit Card</button>
+  <button data-do="stored">Stored card ending 4242</button>
+  <button data-do="wallet">Wallet, balance {{Wallet balance}}</button>
+</template>
+<template data-screen="card">
+  <h2>Card details</h2>
+  <label>Card number<input value="4242 4242 4242 4242" inputmode="numeric" autocomplete="off"></label>
+  <label>Expiry<input value="12/30" autocomplete="off"></label>
+  <button class="primary" data-do="pay">Pay {{Total}}</button>
+  <button data-do="back">Choose another method</button>
+</template>
+<template data-screen="waiting">
+  <h2>Authorizing your payment</h2>
+  <p>Please keep this page open. This takes up to 10 seconds.</p>
+</template>
+<template data-screen="paid">
+  <h2 class="ok">Payment received</h2>
+  <p>Order {{Order}} is {{Order state}}.</p>
+  <p class="box">Total {{Total}}<br>{{Recorded}}</p>
+</template>
+<template data-screen="declined">
+  <h2 class="error">Your card was declined</h2>
+  <p>Order {{Order}} is still {{Order state}}. You have not been charged.</p>
+  <button class="primary" data-do="retry">Try a different card</button>
+</template>
+<template data-screen="unreachable">
+  <h2 class="error">We could not process your payment</h2>
+  <p>We will try again in 30 seconds. Order {{Order}} is still {{Order state}}.</p>
+</template>
+
+<div id="problems" role="alert" hidden></div>
+<header>
+  <h1 id="title"></h1>
+  <select id="picker"></select>
+  <button id="undo" type="button"></button>
+  <button id="restart" type="button"></button>
+  <button id="toggle" type="button"></button>
+</header>
+<main>
+  <section><div id="device"></div><div id="outside" aria-live="polite" hidden></div></section>
+  <aside>
+    <h2 id="ucName"></h2><p class="muted" id="ucActor"></p>
+    <p id="hotspot" class="box error" hidden></p>
+    <div id="scenario"></div>
+    <h3 id="stateTitle"></h3><dl id="state"></dl>
+    <h3 id="pathsTitle"></h3><ul id="paths"></ul>
+    <h3><label for="note" id="noteTitle"></label></h3>
+    <textarea id="note"></textarea><button id="copy" type="button"></button>
+    <textarea id="notesOut" readonly hidden></textarea>
+  </aside>
+</main>
+
+<script>
+/* PROTOTYPE DATA: everything here comes from the use cases. Wording must match them exactly.
+   node:     screen     template to show
+             step       step of the Main Scenario this corresponds to
+             on         action in the screen -> transition
+             ask        question about something outside the app, with answers (transitions with a label)
+             end        true when the use case ends here
+             hotspot    open question to show the reviewer
+   transition: "node", or { go, scenario, set, label }. go can be "otherUseCaseId#node".
+             scenario   the alternate or exception this choice leads into (exact name)
+             set        state values that change */
+const prototype = {
+  title: 'Bookloop prototype',
+  lang: 'en',          // 'en' or 'id' for the labels around the app
+  device: 'phone',     // 'phone' or 'desktop'
+  useCases: [{
+    id: 'pay-for-an-order',
+    name: 'Pay for an Order',
+    actor: 'Customer',
+    start: 'choose',
+    state: { 'Order': 'ORD-7723', 'Total': '$42.50', 'Order state': 'Awaiting Payment', 'Wallet balance': '$120.00', 'Recorded': 'Nothing yet' },
+    scenarios: [
+      { name: 'Main Scenario', type: 'main', steps: [
+        'The system asks the customer to choose a payment method.',
+        'The customer selects "Credit Card" and enters card details.',
+        'The system sends an authorization request to the Payment Gateway.',
+        'The Payment Gateway returns an authorization code.',
+        'The system marks the order as "Paid" and records the authorization code.',
+        'The system confirms to the customer that payment succeeded.'] },
+      { name: 'Pay with a stored card', type: 'alternate', at: 2, steps: [
+        'The system uses the stored card token.', 'The use case continues at step 3.'] },
+      { name: 'Pay with wallet credit', type: 'alternate', at: 2, steps: [
+        'The system debits the wallet instead of calling the Payment Gateway.', 'The use case continues at step 5, with no authorization code.'] },
+      { name: 'Payment declined', type: 'exception', at: 4, steps: [
+        'The system records the failed attempt.', 'The system asks the customer to retry with a different card.', 'The use case ends with the order still "Awaiting Payment".'] },
+      { name: 'Payment Gateway unreachable', type: 'exception', at: 3, steps: [
+        'The system tells the customer the payment could not be processed.', 'The system schedules a retry in 30 seconds.', 'The use case ends with the order still "Awaiting Payment".'] }
+    ],
+    postconditions: [
+      'Either the order is "Paid" and the authorization or wallet debit is recorded,',
+      'or the order is still "Awaiting Payment" and the failure is recorded.'],
+    nodes: {
+      choose: { screen: 'choose', step: 1, on: {
+        card: 'card',
+        stored: { go: 'waiting', scenario: 'Pay with a stored card' },
+        wallet: { go: 'paid', scenario: 'Pay with wallet credit', set: { 'Order state': 'Paid', 'Wallet balance': '$77.50', 'Recorded': 'Wallet debit of $42.50' } } } },
+      card: { screen: 'card', step: 2, on: { pay: 'waiting', back: 'choose' } },
+      waiting: { screen: 'waiting', step: 3, ask: 'What does the Payment Gateway answer?', answers: [
+        { label: 'Approved', go: 'paid', set: { 'Order state': 'Paid', 'Recorded': 'Authorization code AUTH-91827' } },
+        { label: 'Declined', go: 'declined', scenario: 'Payment declined', set: { 'Recorded': 'Failed attempt: do_not_honor' } },
+        { label: 'No answer in 10 seconds', go: 'unreachable', scenario: 'Payment Gateway unreachable', set: { 'Recorded': 'Failed attempt: gateway unreachable' } }] },
+      paid: { screen: 'paid', step: 6, end: true },
+      declined: { screen: 'declined', end: true, on: { retry: { go: 'card', scenario: 'Main Scenario' } } },
+      unreachable: { screen: 'unreachable', end: true, hotspot: 'How many times do we retry before giving up?' }
+    }
+  }]
+};
+</script>
+
+<script>
+/* ENGINE: no need to edit below this line. */
+{
+const LABELS = {
+  en: { undo: 'Back one step', restart: 'Start again', hide: 'Hide use case', show: 'Show use case', pick: 'Use case', actor: 'Actor', state: 'State now', paths: 'Paths tried', note: 'Note on this step', copy: 'Copy all notes', copied: 'Copied', none: 'No notes yet', outside: 'Outside the app', open: 'Open question', at: 'At step', post: 'Postconditions', problems: 'This prototype does not match its use case', main: 'main', alternate: 'alternate', exception: 'exception' },
+  id: { undo: 'Mundur satu langkah', restart: 'Mulai lagi', hide: 'Sembunyikan use case', show: 'Tampilkan use case', pick: 'Use case', actor: 'Aktor', state: 'Keadaan saat ini', paths: 'Jalur yang sudah dicoba', note: 'Catatan untuk langkah ini', copy: 'Salin semua catatan', copied: 'Tersalin', none: 'Belum ada catatan', outside: 'Di luar aplikasi', open: 'Pertanyaan terbuka', at: 'Pada langkah', post: 'Kondisi akhir', problems: 'Prototipe ini tidak sesuai dengan use case-nya', main: 'utama', alternate: 'alternatif', exception: 'pengecualian' }
+};
+const P = prototype, L = LABELS[P.lang] || LABELS.en, $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const screenOf = name => [...document.querySelectorAll('template[data-screen]')].find(t => t.dataset.screen === name);
+const norm = t => typeof t === 'string' ? { go: t } : t;
+const target = (uc, t) => { const [a, b] = t.go.split('#'); return b === undefined ? [uc, a] : [P.useCases.find(u => u.id === a), b]; };
+const moves = n => [...Object.values(n.on || {}), ...(n.answers || [])].map(norm);
+const mainOf = uc => (uc.scenarios.find(s => s.type === 'main') || uc.scenarios[0]).name;
+
+/* Self-check: the prototype and the use case must agree. */
+function check() {
+  const bad = [], used = new Set();
+  for (const uc of P.useCases) {
+    const names = uc.scenarios.map(s => s.name), steps = (uc.scenarios.find(s => s.type === 'main') || { steps: [] }).steps.length;
+    if (uc.scenarios.filter(s => s.type === 'main').length !== 1) bad.push(`${uc.name}: needs exactly one main scenario`);
+    if (!uc.nodes[uc.start]) bad.push(`${uc.name}: start "${uc.start}" does not exist`);
+    for (const s of uc.scenarios) if (s.type !== 'main' && !(s.at >= 1 && s.at <= steps)) bad.push(`${uc.name}: "${s.name}" does not say at which step it branches`);
+    for (const [id, n] of Object.entries(uc.nodes)) {
+      const t = screenOf(n.screen); used.add(n.screen);
+      if (!t) { bad.push(`${id}: screen "${n.screen}" does not exist`); continue; }
+      const inScreen = [...t.content.querySelectorAll('[data-do]')].map(b => b.dataset.do), on = Object.keys(n.on || {});
+      inScreen.filter(a => !on.includes(a)).forEach(a => bad.push(`${id}: the "${a}" control does nothing`));
+      on.filter(a => !inScreen.includes(a)).forEach(a => bad.push(`${id}: no control on the screen for "${a}"`));
+      for (const m of t.innerHTML.matchAll(/\{\{(.+?)\}\}/g)) if (!(m[1] in uc.state)) bad.push(`${id}: "${m[1]}" is not in the state`);
+      if (n.step && n.step > steps) bad.push(`${id}: the main scenario has no step ${n.step}`);
+      if (!n.end && !moves(n).length) bad.push(`${id}: dead end that is not marked as an end`);
+      for (const m of moves(n)) {
+        const [u, to] = target(uc, m);
+        if (!u || !u.nodes[to]) bad.push(`${id}: leads to "${m.go}", which does not exist`);
+        if (m.scenario && !(u || uc).scenarios.some(s => s.name === m.scenario)) bad.push(`${id}: unknown scenario "${m.scenario}"`);
+        Object.keys(m.set || {}).filter(k => !(k in uc.state)).forEach(k => bad.push(`${id}: sets unknown state "${k}"`));
+      }
+    }
+    const seen = new Set(), ends = new Set(), todo = [[uc.start, mainOf(uc)]];
+    while (todo.length) {
+      const [id, sc] = todo.pop(), key = id + '|' + sc, n = uc.nodes[id];
+      if (!n || seen.has(key)) continue; seen.add(key);
+      if (n.end) ends.add(sc);
+      for (const m of moves(n)) { const [u, to] = target(uc, m); if (u === uc) todo.push([to, m.scenario || sc]); }
+    }
+    names.filter(n => !ends.has(n)).forEach(n => bad.push(`${uc.name}: no path finishes "${n}"`));
+  }
+  document.querySelectorAll('template[data-screen]').forEach(t => { if (!used.has(t.dataset.screen)) bad.push(`Screen "${t.dataset.screen}" is not used by any use case`); });
+  return bad;
+}
+
+const key = 'timeless-prototype:' + P.title;
+let notes = {}, tried = new Set(), past = [], now;
+try { notes = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+const noteKey = () => `${now.uc.name} | ${now.scenario} | ${now.uc.nodes[now.id].screen}`;
+
+function start(uc) { past = []; now = { uc, id: uc.start, scenario: mainOf(uc), state: { ...uc.state } }; draw(); }
+function move(t) {
+  t = norm(t); past.push(now);
+  const [uc, id] = target(now.uc, t), same = uc === now.uc;
+  now = { uc, id, scenario: t.scenario || (same ? now.scenario : mainOf(uc)), state: { ...uc.state, ...now.state, ...t.set } };
+  draw(true);
+}
+function fill(root) {
+  const put = s => s.replace(/\{\{(.+?)\}\}/g, (m, k) => now.state[k] ?? m);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) w.currentNode.data = put(w.currentNode.data);
+  root.querySelectorAll('[value],[placeholder]').forEach(e => ['value', 'placeholder'].forEach(a => e.hasAttribute(a) && e.setAttribute(a, put(e.getAttribute(a)))));
+}
+function draw(moved) {
+  const { uc, id, scenario, state } = now, n = uc.nodes[id], t = screenOf(n.screen);
+  if (n.end) tried.add(uc.id + '|' + scenario);
+  const view = t ? t.content.cloneNode(true) : el('p', n.screen); fill(view); $('device').replaceChildren(view);
+  $('device').querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); const go = (n.on || {})[b.dataset.do]; if (go) move(go); }));
+  $('device').querySelectorAll('form').forEach(f => f.addEventListener('submit', e => e.preventDefault()));
+  $('outside').hidden = !n.ask;
+  if (n.ask) {
+    const row = el('div');
+    for (const a of n.answers) { const b = el('button', a.label); b.type = 'button'; b.addEventListener('click', () => move(a)); row.append(b); }
+    $('outside').replaceChildren(el('p', `${L.outside}: ${n.ask}`), row);
+  }
+  $('picker').value = uc.id; $('undo').disabled = !past.length;
+  $('ucName').textContent = uc.name; $('ucActor').textContent = `${L.actor}: ${uc.actor}`;
+  $('hotspot').hidden = !n.hotspot; $('hotspot').textContent = n.hotspot ? `${L.open}: ${n.hotspot}` : '';
+  const box = [], main = uc.scenarios.find(s => s.type === 'main'), cur = uc.scenarios.find(s => s.name === scenario);
+  const list = (s, tag, mark) => { const o = el(tag); s.forEach((x, i) => o.append(el('li', x, mark === i + 1 ? 'now' : ''))); return o; };
+  box.push(el('h3', main.name), list(main.steps, 'ol', cur.type === 'exception' && n.end ? 0 : n.step));
+  if (cur !== main) box.push(el('h3', `${cur.name} (${L[cur.type]})`), el('p', `${L.at} ${cur.at}`, 'muted'), list(cur.steps, 'ol', 0));
+  if (cur !== main) box[box.length - 1].className = 'now';
+  if (n.end) box.push(el('h3', L.post), list(uc.postconditions, 'ul', 0));
+  $('scenario').replaceChildren(...box);
+  $('state').replaceChildren(...Object.entries(state).flatMap(([k, v]) => [el('dt', k), el('dd', v, k in uc.state && uc.state[k] !== v ? 'now' : '')]));
+  const all = P.useCases.flatMap(u => u.scenarios.map(s => [u, s]));
+  $('pathsTitle').textContent = `${L.paths}: ${tried.size} / ${all.length}`;
+  $('paths').replaceChildren(...uc.scenarios.map(s => el('li', `${tried.has(uc.id + '|' + s.name) ? '\u2713' : '\u25CB'} ${s.name} (${L[s.type]})`)));
+  $('note').value = notes[noteKey()] || ''; $('notesOut').hidden = true;
+  if (moved) { const h = $('device').querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } $('device').scrollIntoView({ block: 'nearest' }); }
+}
+
+document.documentElement.lang = P.lang; document.title = P.title;
+$('title').textContent = P.title; $('device').className = P.device;
+$('picker').setAttribute('aria-label', L.pick); $('picker').append(...P.useCases.map(u => { const o = el('option', u.name); o.value = u.id; return o; }));
+$('picker').hidden = P.useCases.length < 2;
+for (const [id, k] of [['undo', 'undo'], ['restart', 'restart'], ['toggle', 'hide'], ['stateTitle', 'state'], ['noteTitle', 'note'], ['copy', 'copy']]) $(id).textContent = L[k];
+$('picker').addEventListener('change', e => start(P.useCases.find(u => u.id === e.target.value)));
+$('undo').addEventListener('click', () => { if (past.length) { now = past.pop(); draw(true); } });
+$('restart').addEventListener('click', () => start(now.uc));
+$('toggle').addEventListener('click', () => { $('toggle').textContent = document.body.classList.toggle('clean') ? L.show : L.hide; });
+$('note').addEventListener('input', e => { if (e.target.value.trim()) notes[noteKey()] = e.target.value; else delete notes[noteKey()]; try { localStorage.setItem(key, JSON.stringify(notes)); } catch {} });
+$('copy').addEventListener('click', async () => {
+  const text = Object.entries(notes).map(([k, v]) => `- **${k}**: ${v}`).join('\n');
+  if (!text) { $('copy').textContent = L.none; }
+  else try { await navigator.clipboard.writeText(text); $('copy').textContent = L.copied; } catch { $('notesOut').value = text; $('notesOut').hidden = false; $('notesOut').select(); }
+  setTimeout(() => { $('copy').textContent = L.copy; }, 2000);
+});
+const problems = check(); window.prototypeProblems = problems;
+if (problems.length) { const u = el('ul'); problems.forEach(p => u.append(el('li', p))); $('problems').replaceChildren(el('strong', L.problems), u); $('problems').hidden = false; }
+start(P.useCases[0]);
+}
+</script>
+</body>
+</html>
